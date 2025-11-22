@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>生成测试Excel - 2个课程</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+</head>
+<body style="padding: 40px; font-family: Arial, sans-serif;">
+    <h1>生成测试Excel文件（2个课程）</h1>
+    <p>点击下面的按钮生成包含2个课程的测试Excel文件</p>
+    <button onclick="generateTestExcel()" style="padding: 15px 30px; font-size: 16px; background-color: #007bff; color: white; border: none; border-radius: 5px; cursor: pointer;">
+        生成测试Excel文件
+    </button>
+    
+    <div id="info" style="margin-top: 20px; padding: 15px; background-color: #f8f9fa; border-radius: 5px; display: none;">
+        <h3>生成的文件包含：</h3>
+        <ul>
+            <li>2个课程数据</li>
+            <li>基本信息表（课程名称、分类、老师、视频地址、逐字稿）</li>
+            <li>8个主题表（每个主题包含5个AI模型的生成内容）</li>
+        </ul>
+    </div>
+
+    <script>
+        function generateTestExcel() {
+            console.log('开始生成测试Excel...');
+            
+            // 创建工作簿
+            const wb = XLSX.utils.book_new();
+            
+            // 课程基本数据
+            const courses = [
+                {
+                    name: 'AI产品经理实战课',
+                    category: '产品管理',
+                    instructor: '张老师',
+                    videoUrl: 'https://www.w3schools.com/html/mov_bbb.mp4',
+                    transcript: '1\n00:00:00,000 --> 00:00:05,000\n欢迎来到AI产品经理实战课，我是张老师。\n\n2\n00:00:05,000 --> 00:00:10,000\n今天我们将学习如何设计AI产品。\n\n3\n00:00:10,000 --> 00:00:15,000\n首先，我们需要了解用户需求。'
+                },
+                {
+                    name: 'Python数据分析入门',
+                    category: '编程语言',
+                    instructor: '李老师',
+                    videoUrl: 'https://www.w3schools.com/html/movie.mp4',
+                    transcript: '00:00:00,000 --> 00:00:05,000\n大家好，这是Python数据分析入门课程。\n\n00:00:05,000 --> 00:00:10,000\n我们将学习Pandas和NumPy等工具。\n\n00:00:10,000 --> 00:00:15,000\n让我们从基础开始。'
+                }
+            ];
+            
+            // 主题列表
+            const themes = ['内容简介', '术语说明', '知识导图', '课程大纲', '标签', '课程特色', '学习收益', '机会策演'];
+            
+            // AI模型列表
+            const aiModels = ['混元', 'DeepSeek', '千问', 'Gemini2.5', 'GPT5'];
+            
+            // 1. 创建基本信息表（第一个sheet）
+            const basicHeaders = ['课程名称', '课程分类', '主讲老师', '视频地址', '逐字稿E', '逐字稿F', '逐字稿G', '逐字稿H', '逐字稿I', '逐字稿J'];
+            const basicRows = courses.map(course => [
+                course.name,
+                course.category,
+                course.instructor,
+                course.videoUrl,
+                course.transcript,  // E列
+                '',  // F列
+                '',  // G列
+                '',  // H列
+                '',  // I列
+                ''   // J列
+            ]);
+            
+            const basicSheet = XLSX.utils.aoa_to_sheet([basicHeaders, ...basicRows]);
+            basicSheet['!cols'] = [
+                { wch: 25 },  // A: 课程名称
+                { wch: 15 },  // B: 分类
+                { wch: 15 },  // C: 老师
+                { wch: 50 },  // D: 视频
+                { wch: 60 },  // E: 逐字稿
+                { wch: 10 },  // F
+                { wch: 10 },  // G
+                { wch: 10 },  // H
+                { wch: 10 },  // I
+                { wch: 10 }   // J
+            ];
+            
+            XLSX.utils.book_append_sheet(wb, basicSheet, courses[0].name.substring(0, 10));
+            
+            // 2. 为每个主题创建工作表
+            themes.forEach(themeName => {
+                console.log('创建主题表:', themeName);
+                
+                // 表头：课程名称 + K-O列（5个AI模型）
+                const headers = ['课程名称', '', '', '', '', '', '', '', '', '', '混元', 'DeepSeek', '千问', 'Gemini2.5', 'GPT5'];
+                
+                // 根据不同主题生成示例内容
+                const rows = courses.map(course => {
+                    const row = [course.name, '', '', '', '', '', '', '', '', ''];  // A-J列
+                    
+                    // K-O列：5个AI模型的生成内容
+                    aiModels.forEach(model => {
+                        let content = '';
+                        
+                        switch(themeName) {
+                            case '内容简介':
+                                content = `【${model}生成】${course.name}是一门关于${course.category}的精品课程，由经验丰富的${course.instructor}主讲。课程内容全面，实战性强。`;
+                                break;
+                            case '术语说明':
+                                content = `AI：人工智能，是计算机科学的一个分支。\n机器学习：一种实现人工智能的方法。\n深度学习：机器学习的一个子集。`;
+                                break;
+                            case '知识导图':
+                                content = `[中心主题] ${course.name}\n└── [主要分支] 课程概述（包含课程目标、适用人群）\n└── [主要分支] 核心内容\n    ├── [次级分支] 基础知识\n    └── [次级分支] 实战项目\n└── [主要分支] 学习路径`;
+                                break;
+                            case '课程大纲':
+                                content = `[00:00:00] 课程导论 介绍课程的整体框架和学习目标。\n[00:15:30] 第一章：基础概念 深入讲解核心概念和原理。\n[00:45:20] 第二章：实战演练 通过实际案例演示应用方法。`;
+                                break;
+                            case '标签':
+                                content = `人工智能\n产品设计\n用户研究\n敏捷开发\n数据分析`;
+                                break;
+                            case '课程特色':
+                                content = `实战导向：课程以实际项目为驱动，理论与实践紧密结合。\n系统完整：从基础到进阶，形成完整的知识体系。\n案例丰富：包含多个真实企业案例，帮助学员快速上手。`;
+                                break;
+                            case '学习收益':
+                                content = `1. 掌握核心理论知识和实践技能\n2. 能够独立完成项目设计与开发\n3. 建立系统的知识框架\n4. 提升职业竞争力`;
+                                break;
+                            case '机会策演':
+                                content = `机会蓝图：【${course.category}领域创业机会】\n\n1. 机会概述：随着AI技术的发展，${course.category}领域出现大量创新机会。\n\n2. 核心能力：[技术能力]\n○ 专业技能：需要掌握相关工具和方法论\n○ 实战经验：通过项目积累经验\n\n3. 市场需求：当前市场对${course.category}人才需求旺盛。\n\n4. 专家建议：建议从小项目开始，逐步积累经验。`;
+                                break;
+                            default:
+                                content = `这是${themeName}的示例内容。`;
+                        }
+                        
+                        row.push(content);
+                    });
+                    
+                    return row;
+                });
+                
+                const themeSheet = XLSX.utils.aoa_to_sheet([headers, ...rows]);
+                themeSheet['!cols'] = [
+                    { wch: 25 },  // A: 课程名称
+                    { wch: 10 },  // B
+                    { wch: 10 },  // C
+                    { wch: 10 },  // D
+                    { wch: 10 },  // E
+                    { wch: 10 },  // F
+                    { wch: 10 },  // G
+                    { wch: 10 },  // H
+                    { wch: 10 },  // I
+                    { wch: 10 },  // J
+                    { wch: 60 },  // K: 混元
+                    { wch: 60 },  // L: DeepSeek
+                    { wch: 60 },  // M: 千问
+                    { wch: 60 },  // N: Gemini2.5
+                    { wch: 60 }   // O: GPT5
+                ];
+                
+                XLSX.utils.book_append_sheet(wb, themeSheet, themeName);
+            });
+            
+            // 生成文件
+            const fileName = '测试数据_2课程_' + new Date().toLocaleDateString('zh-CN').replace(/\//g, '-') + '.xlsx';
+            XLSX.writeFile(wb, fileName);
+            
+            console.log('测试Excel生成成功:', fileName);
+            document.getElementById('info').style.display = 'block';
+            alert('测试Excel文件已生成！\n\n文件名: ' + fileName + '\n\n包含:\n- 2个课程\n- 8个主题（每个主题有5个AI模型的内容）\n\n请在下载文件夹中查看。');
+        }
+    </script>
+</body>
+</html>

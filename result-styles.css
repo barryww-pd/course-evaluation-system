@@ -1,0 +1,77 @@
+body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    background-color: #f4f5f7;
+    margin: 0;
+    padding: 20px;
+}
+
+.container {
+    max-width: 1200px;
+    margin: 0 auto;
+    background-color: #fff;
+    padding: 30px;
+    border-radius: 8px;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+}
+
+h1 {
+    text-align: center;
+    margin-bottom: 30px;
+}
+
+.result-summary p {
+    font-size: 16px;
+    margin-bottom: 10px;
+}
+
+.results-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+    gap: 20px;
+    margin-top: 30px;
+}
+
+.result-card {
+    border: 1px solid #e0e0e0;
+    border-radius: 8px;
+    padding: 20px;
+    background-color: #fafafa;
+}
+
+.result-card h3 {
+    margin-top: 0;
+    color: #0056b3;
+}
+
+.result-card p {
+    margin-bottom: 8px;
+}
+
+.result-card ul {
+    padding-left: 20px;
+    margin-top: 5px;
+}
+
+.action-bar {
+    margin-top: 40px;
+    text-align: center;
+}
+
+.action-bar button {
+    padding: 12px 25px;
+    border: 1px solid #ccc;
+    border-radius: 5px;
+    cursor: pointer;
+    font-size: 16px;
+    margin: 0 10px;
+}
+
+.action-bar .btn-submit {
+    background-color: #007bff;
+    color: white;
+    border-color: #007bff;
+}
+
+.action-bar .btn-submit:hover {
+    background-color: #0056b3;
+}

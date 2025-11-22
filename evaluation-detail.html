@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>评估详情页 - 重构版</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+    <!-- 1. 顶部全局导航栏 (Fixed Top Bar) -->
+    <header class="top-bar">
+        <div class="file-importer">
+            <label for="excel-importer" class="import-btn">导入Excel</label>
+            <input type="file" id="excel-importer" accept=".xlsx, .xls" style="display: none;">
+            <button id="clear-storage-btn" class="clear-btn" title="清除所有保存的数据，重新开始">清除数据</button>
+        </div>
+        <div class="course-nav-container">
+            <!-- JS 动态生成 21 个课程导航按钮 -->
+        </div>
+        <div class="user-switch">
+            <button class="user-dropdown-btn" id="user-dropdown-btn">
+                <span id="current-user-display">切换用户: tang</span>
+                <span class="dropdown-arrow">▼</span>
+            </button>
+            <ul id="user-list" class="dropdown-menu">
+                <!-- JS 动态生成 -->
+            </ul>
+        </div>
+    </header>
+
+    <!-- 2. 主内容区 (Main Content Area) -->
+    <main class="main-content">
+        <!-- 左栏 (源材料区) -->
+        <aside class="left-panel-main">
+            <div class="source-info">
+                <h2 id="course-title">课程标题</h2>
+                <p id="course-instructor">主讲老师: 老师姓名</p>
+            </div>
+            <div class="video-container-main">
+                <video controls width="100%">
+                    <source src="https://www.w3schools.com/html/mov_bbb.mp4" type="video/mp4">
+                </video>
+            </div>
+            <div class="transcript-main">
+                <h4>课程逐字稿</h4>
+                <div class="transcript-content-main">
+                    <p>这里是课程的逐字稿文本...根据课程选择变化。</p>
+                </div>
+            </div>
+        </aside>
+
+        <!-- 中栏 (主题导航区) -->
+        <nav class="middle-panel-nav">
+            <!-- JS 动态生成 8 个主题按钮 -->
+        </nav>
+
+        <!-- 右栏 (评估工作区) -->
+        <section class="right-panel-eval">
+            <h3 id="current-theme-title">正在评估：主题名称</h3>
+            <div class="ai-tabs-container">
+                <!-- JS 动态生成5个AI模型的Tabs -->
+            </div>
+            <div class="ai-content-display">
+                <p>这里显示选中AI模型生成的文本内容。</p>
+            </div>
+            <div class="evaluation-controls">
+                <h4>评估选择</h4>
+                <div id="model-selection-radios">
+                    <!-- JS 动态生成6个单选按钮 -->
+                </div>
+                <textarea id="evaluation-comment" placeholder="请填写评语 (可选)"></textarea>
+                <button id="btn-save-and-next-theme">保存并评估下一个主题</button>
+            </div>
+        </section>
+    </main>
+
+    <!-- 3. 页脚操作区 (Fixed Footer Bar) -->
+    <footer class="footer-bar">
+        <button id="btn-save-section" disabled>保存本节评估</button>
+        <button id="btn-export-excel" disabled>完成所有评估并导出Excel</button>
+    </footer>
+
+    <script src="https://cdn.sheetjs.com/xlsx-latest/package/dist/xlsx.full.min.js"></script>
+    <script src="script.js"></script>
+</body>
+</html>
