@@ -24,7 +24,7 @@ document.addEventListener('DOMContentLoaded', () => {
     // --- Global State & Data ---
     const USERS = ['tang', 'yujia', 'zy'];
     let COURSES = [];
-    const THEMES = ['内容简介', '术语说明', '知识导图', '课程大纲', '标签', '课程特色', '学习收益', '机会策演'];
+    const THEMES = ['内容简介', '术语说明', '课程大纲', '内容要点', '标签', '课程特色', '学习收益', '机会策演'];
     const AI_MODELS = ['混元', 'DeepSeek', '千问', 'Gemini2.5', 'GPT5'];
     
     let allData = {}; 
@@ -224,7 +224,8 @@ document.addEventListener('DOMContentLoaded', () => {
                         AI_MODELS.forEach((model, idx) => {
                             // K-O列对应索引10-14
                             const content = row[idx + 10];
-                            aiContent[model] = content || '该模型生成失败，请知晓';
+                            // 空单元格保存为空字符串，不设置默认值
+                            aiContent[model] = content || '';
                         });
                         externalData[courseIndex].themes[sheetName] = aiContent;
                     }
@@ -528,7 +529,17 @@ document.addEventListener('DOMContentLoaded', () => {
         THEMES.forEach((themeName, index) => {
             const button = document.createElement('button');
             button.dataset.themeIndex = index;
-            button.className = index === currentThemeIndex ? 'active' : '';
+            
+            // 后4个主题（索引4-7）设置为禁用状态
+            const isDisabled = index >= 4;
+            
+            if (isDisabled) {
+                button.className = 'disabled';
+                button.disabled = true;
+            } else {
+                button.className = index === currentThemeIndex ? 'active' : '';
+            }
+            
             const themeState = courseThemes[index];
             button.innerHTML = `<span class="status-icon">${themeState.evaluated ? '✔' : '○'}</span> ${themeName}`;
             middlePanelNav.appendChild(button);
@@ -557,18 +568,20 @@ document.addEventListener('DOMContentLoaded', () => {
         if (firstTab) {
             firstTab.classList.add('active');
             const courseData = externalData[currentCourseIndex];
-            const content = courseData?.themes[themeName]?.[firstTab.dataset.model] || "(无内容)";
+            const content = courseData?.themes[themeName]?.[firstTab.dataset.model] || '';
             
             // 根据主题类型选择不同的格式化方式
             if (themeName === '术语说明') {
                 aiContentDisplay.innerHTML = formatTerminologyContent(content, themeName);
-            } else if (themeName === '知识导图') {
+            } else if (themeName === '课程大纲') {
                 const html = formatMindMapContent(content);
                 aiContentDisplay.innerHTML = '<div class="mindmap-tree"><ul>' + html + '</ul></div>';
                 // 绑定折叠/展开事件
                 setTimeout(() => setupMindMapToggle(), 0);
-            } else if (themeName === '课程大纲') {
+            } else if (themeName === '内容要点') {
                 aiContentDisplay.innerHTML = formatOutlineContent(content);
+                // 绑定时间轴点击事件
+                setTimeout(() => setupTimelineClick(), 0);
             } else if (themeName === '标签') {
                 aiContentDisplay.innerHTML = formatTagsContent(content);
             } else if (themeName === '课程特色') {
@@ -578,7 +591,14 @@ document.addEventListener('DOMContentLoaded', () => {
             } else if (themeName === '机会策演') {
                 aiContentDisplay.innerHTML = formatOpportunityContent(content);
             } else {
-                aiContentDisplay.textContent = content;
+                // 默认处理（内容简介）
+                if (!content || content.trim() === '') {
+                    aiContentDisplay.innerHTML = '<div class="empty-message"><p>无相关内容</p></div>';
+                } else if (content.includes('该模型生成失败') || content.includes('生成失败')) {
+                    aiContentDisplay.innerHTML = '<div class="error-message"><p>该模型生成失败，请知晓</p></div>';
+                } else {
+                    aiContentDisplay.textContent = content;
+                }
             }
         }
     }
@@ -622,6 +642,19 @@ document.addEventListener('DOMContentLoaded', () => {
     // 格式化课程特色内容
     function formatFeaturesContent(content) {
         console.log('===== 格式化课程特色 =====');
+        
+        // 检查空数据
+        if (!content || content.trim() === '') {
+            console.log('课程特色数据为空');
+            return '<div class="empty-message"><p>无课程特色内容</p></div>';
+        }
+        
+        // 检查失败数据
+        if (content.includes('该模型生成失败') || content.includes('生成失败')) {
+            console.log('课程特色生成失败');
+            return '<div class="error-message"><p>该模型生成失败，请知晓</p></div>';
+        }
+        
         console.log('原始内容（前300字符）:', content.substring(0, 300));
         
         // 匹配格式：标题：内容
@@ -681,6 +714,19 @@ document.addEventListener('DOMContentLoaded', () => {
     // 格式化学习收益内容
     function formatBenefitsContent(content) {
         console.log('===== 格式化学习收益 =====');
+        
+        // 检查空数据
+        if (!content || content.trim() === '') {
+            console.log('学习收益数据为空');
+            return '<div class="empty-message"><p>无学习收益内容</p></div>';
+        }
+        
+        // 检查失败数据
+        if (content.includes('该模型生成失败') || content.includes('生成失败')) {
+            console.log('学习收益生成失败');
+            return '<div class="error-message"><p>该模型生成失败，请知晓</p></div>';
+        }
+        
         console.log('原始内容（前300字符）:', content.substring(0, 300));
         
         // 按换行符分割，每行作为一个收益点
@@ -730,6 +776,19 @@ document.addEventListener('DOMContentLoaded', () => {
     // 格式化机会策演内容
     function formatOpportunityContent(content) {
         console.log('===== 格式化机会策演 =====');
+        
+        // 检查空数据
+        if (!content || content.trim() === '') {
+            console.log('机会策演数据为空');
+            return '<div class="empty-message"><p>无机会策演内容</p></div>';
+        }
+        
+        // 检查失败数据
+        if (content.includes('该模型生成失败') || content.includes('生成失败')) {
+            console.log('机会策演生成失败');
+            return '<div class="error-message"><p>该模型生成失败，请知晓</p></div>';
+        }
+        
         console.log('原始内容长度:', content.length);
         
         let html = '<div class="opportunity-container">';
@@ -964,6 +1023,19 @@ document.addEventListener('DOMContentLoaded', () => {
     // 格式化标签内容
     function formatTagsContent(content) {
         console.log('===== 格式化标签 =====');
+        
+        // 检查空数据
+        if (!content || content.trim() === '') {
+            console.log('标签数据为空');
+            return '<div class="empty-message"><p>无标签内容</p></div>';
+        }
+        
+        // 检查失败数据
+        if (content.includes('该模型生成失败') || content.includes('生成失败')) {
+            console.log('标签生成失败');
+            return '<div class="error-message"><p>该模型生成失败，请知晓</p></div>';
+        }
+        
         console.log('原始内容:', content);
         
         // 分割标签：按换行符分割（每行一个标签）
@@ -1001,9 +1073,35 @@ document.addEventListener('DOMContentLoaded', () => {
         return html;
     }
     
+    // 将时间戳转换为秒数
+    function timestampToSeconds(timestamp) {
+        const parts = timestamp.split(':');
+        if (parts.length === 3) {
+            // HH:MM:SS
+            return parseInt(parts[0]) * 3600 + parseInt(parts[1]) * 60 + parseInt(parts[2]);
+        } else if (parts.length === 2) {
+            // MM:SS
+            return parseInt(parts[0]) * 60 + parseInt(parts[1]);
+        }
+        return 0;
+    }
+    
     // 格式化课程大纲内容（时间轴样式）
     function formatOutlineContent(content) {
-        console.log('===== 格式化课程大纲 =====');
+        console.log('===== 格式化内容要点（时间轴）=====');
+        
+        // 检查空数据
+        if (!content || content.trim() === '') {
+            console.log('内容要点数据为空');
+            return '<div class="empty-message"><p>无内容要点</p></div>';
+        }
+        
+        // 检查失败数据
+        if (content.includes('该模型生成失败') || content.includes('生成失败')) {
+            console.log('内容要点生成失败');
+            return '<div class="error-message"><p>该模型生成失败，请知晓</p></div>';
+        }
+        
         console.log('原始内容（前300字符）:', content.substring(0, 300));
         
         // 解析格式：[时间戳] 标题 描述文本
@@ -1021,18 +1119,24 @@ document.addEventListener('DOMContentLoaded', () => {
         let html = '<div class="timeline-container">';
         
         matches.forEach((match, index) => {
-            let timestamp = match[1];  // 时间戳
+            const originalTimestamp = match[1];  // 原始时间戳（用于显示）
+            let timestamp = originalTimestamp;  // 时间戳
             const fullText = match[2].trim();  // 完整文本
             
-            // 标准化时间戳：如果是 MM:SS 格式，补充为 00:MM:SS
+            // 标准化时间戳：如果是 MM:SS 格式，补充为 00:MM:SS（用于计算秒数）
+            let normalizedTimestamp = timestamp;
             if (timestamp.split(':').length === 2) {
-                timestamp = '00:' + timestamp;
-                console.log(`时间段${index}: [${match[1]}] -> 标准化为 [${timestamp}]`);
+                normalizedTimestamp = '00:' + timestamp;
+                console.log(`时间段${index}: [${timestamp}] -> 标准化为 [${normalizedTimestamp}]`);
             } else {
                 console.log(`时间段${index}: [${timestamp}]`);
             }
             
+            // 计算秒数
+            const seconds = timestampToSeconds(normalizedTimestamp);
+            
             console.log(`  完整文本（前100字符）: ${fullText.substring(0, 100)}`);
+            console.log(`  跳转秒数: ${seconds}`);
             
             // 尝试分离标题和描述
             // 假设第一句话（到第一个句号或换行）为标题，其余为描述
@@ -1057,10 +1161,11 @@ document.addEventListener('DOMContentLoaded', () => {
             console.log(`  标题: ${title}`);
             console.log(`  描述（前50字符）: ${description.substring(0, 50)}`);
             
-            html += '<div class="timeline-item">';
+            // 添加 data-time 属性用于点击跳转
+            html += `<div class="timeline-item" data-time="${seconds}">`;
             html += '<div class="timeline-dot"></div>';
             html += '<div class="timeline-content">';
-            html += `<div class="timeline-time">${timestamp}</div>`;
+            html += `<div class="timeline-time">${originalTimestamp}</div>`;
             html += `<div class="timeline-title">${title}</div>`;
             if (description) {
                 html += `<p class="timeline-description">${description}</p>`;
@@ -1084,6 +1189,18 @@ document.addEventListener('DOMContentLoaded', () => {
         
         console.log('===== 格式化术语说明 =====');
         console.log('原始内容（前300字符）:', content.substring(0, 300));
+        
+        // 检查是否为空数据
+        if (!content || content.trim() === '' || content.trim() === '(无内容)') {
+            console.log('术语说明数据为空');
+            return '<div class="empty-message"><p>无数字化相关术语说明</p></div>';
+        }
+        
+        // 检查是否为失败数据
+        if (content.includes('该模型生成失败') || content.includes('生成失败')) {
+            console.log('术语说明生成失败');
+            return '<div class="error-message"><p>该模型生成失败，请知晓</p></div>';
+        }
         
         let formatted = content;
         
@@ -1152,6 +1269,20 @@ document.addEventListener('DOMContentLoaded', () => {
     
     // 格式化知识导图内容
     function formatMindMapContent(content) {
+        console.log('===== 格式化知识导图（课程大纲）=====');
+        
+        // 检查空数据
+        if (!content || content.trim() === '') {
+            console.log('课程大纲数据为空');
+            return '<div class="empty-message"><p>无课程大纲内容</p></div>';
+        }
+        
+        // 检查失败数据
+        if (content.includes('该模型生成失败') || content.includes('生成失败')) {
+            console.log('课程大纲生成失败');
+            return '<div class="error-message"><p>该模型生成失败，请知晓</p></div>';
+        }
+        
         console.log('原始知识导图内容（前500字符）:', content.substring(0, 500));
         
         // 将内容按照节点标记拆分成独立的行
@@ -1367,6 +1498,57 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
     
+    // 设置时间轴点击事件（视频跳转）
+    function setupTimelineClick() {
+        const timelineItems = document.querySelectorAll('.timeline-item[data-time]');
+        
+        console.log('设置时间轴点击事件，找到', timelineItems.length, '个时间点');
+        
+        timelineItems.forEach((item, index) => {
+            const seconds = parseInt(item.dataset.time);
+            console.log(`时间点${index + 1}: ${seconds}秒`);
+            
+            item.style.cursor = 'pointer';
+            
+            item.addEventListener('click', function(e) {
+                e.stopPropagation();
+                
+                if (!videoPlayer || !videoPlayer.src) {
+                    console.warn('视频播放器未加载或没有视频源');
+                    alert('视频未加载，无法跳转');
+                    return;
+                }
+                
+                console.log(`点击时间轴，跳转到: ${seconds}秒`);
+                
+                // 跳转视频到指定时间
+                videoPlayer.currentTime = seconds;
+                
+                // 自动播放视频
+                videoPlayer.play().catch(err => {
+                    console.warn('自动播放失败（可能需要用户交互）:', err);
+                });
+                
+                // 视觉反馈：高亮当前点击的时间点
+                timelineItems.forEach(ti => ti.classList.remove('timeline-active'));
+                this.classList.add('timeline-active');
+                
+                // 提示用户
+                const timeDisplay = this.querySelector('.timeline-time').textContent;
+                console.log(`已跳转到: ${timeDisplay}`);
+            });
+            
+            // 鼠标悬停效果
+            item.addEventListener('mouseenter', function() {
+                this.style.transform = 'translateX(8px)';
+            });
+            
+            item.addEventListener('mouseleave', function() {
+                this.style.transform = 'translateX(5px)';
+            });
+        });
+    }
+    
     function handleAiTabClick(e) {
         if (e.target.classList.contains('tab-main')) {
             document.querySelectorAll('.tab-main').forEach(t => t.classList.remove('active'));
@@ -1374,7 +1556,7 @@ document.addEventListener('DOMContentLoaded', () => {
             const themeName = THEMES[currentThemeIndex];
             const modelName = e.target.dataset.model;
             const courseData = externalData[currentCourseIndex];
-            const content = courseData?.themes[themeName]?.[modelName] || "(无内容)";
+            const content = courseData?.themes[themeName]?.[modelName] || '';
             
             console.log('切换AI模型标签页:', modelName, '当前主题:', themeName);
             
@@ -1382,15 +1564,17 @@ document.addEventListener('DOMContentLoaded', () => {
             if (themeName === '术语说明') {
                 console.log('应用术语说明格式化');
                 aiContentDisplay.innerHTML = formatTerminologyContent(content, themeName);
-            } else if (themeName === '知识导图') {
-                console.log('应用知识导图格式化');
+            } else if (themeName === '课程大纲') {
+                console.log('应用课程大纲格式化（知识导图）');
                 const html = formatMindMapContent(content);
                 aiContentDisplay.innerHTML = '<div class="mindmap-tree"><ul>' + html + '</ul></div>';
                 // 绑定折叠/展开事件
                 setTimeout(() => setupMindMapToggle(), 0);
-            } else if (themeName === '课程大纲') {
-                console.log('应用课程大纲格式化');
+            } else if (themeName === '内容要点') {
+                console.log('应用内容要点格式化（时间轴）');
                 aiContentDisplay.innerHTML = formatOutlineContent(content);
+                // 绑定时间轴点击事件
+                setTimeout(() => setupTimelineClick(), 0);
             } else if (themeName === '标签') {
                 console.log('应用标签格式化');
                 aiContentDisplay.innerHTML = formatTagsContent(content);
@@ -1405,7 +1589,14 @@ document.addEventListener('DOMContentLoaded', () => {
                 aiContentDisplay.innerHTML = formatOpportunityContent(content);
             } else {
                 console.log('使用纯文本显示');
-                aiContentDisplay.textContent = content;
+                // 默认处理（内容简介）
+                if (!content || content.trim() === '') {
+                    aiContentDisplay.innerHTML = '<div class="empty-message"><p>无相关内容</p></div>';
+                } else if (content.includes('该模型生成失败') || content.includes('生成失败')) {
+                    aiContentDisplay.innerHTML = '<div class="error-message"><p>该模型生成失败，请知晓</p></div>';
+                } else {
+                    aiContentDisplay.textContent = content;
+                }
             }
         }
     }
@@ -1581,7 +1772,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
         middlePanelNav.addEventListener('click', (e) => {
             const button = e.target.closest('button');
-            if (button) {
+            if (button && !button.disabled) {
                 const clickedThemeIndex = parseInt(button.dataset.themeIndex);
                 if (clickedThemeIndex === currentThemeIndex) return;
                 currentThemeIndex = clickedThemeIndex;
