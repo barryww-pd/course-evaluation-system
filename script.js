@@ -575,9 +575,9 @@ document.addEventListener('DOMContentLoaded', () => {
                 aiContentDisplay.innerHTML = formatTerminologyContent(content, themeName);
             } else if (themeName === '课程大纲') {
                 const html = formatMindMapContent(content);
-                aiContentDisplay.innerHTML = '<div class="mindmap-tree"><ul>' + html + '</ul></div>';
-                // 绑定折叠/展开事件
-                setTimeout(() => setupMindMapToggle(), 0);
+                aiContentDisplay.innerHTML = html;
+                // 绑定时间戳点击事件（如果有）
+                setTimeout(() => setupOutlineTimestampClick(), 0);
             } else if (themeName === '内容要点') {
                 aiContentDisplay.innerHTML = formatOutlineContent(content);
                 // 绑定时间轴点击事件
@@ -1267,6 +1267,268 @@ document.addEventListener('DOMContentLoaded', () => {
         return html;
     }
     
+    // 解析课程大纲内容（支持Markdown和纯文本两种格式）
+    function parseCourseOutline(content) {
+        console.log('===== 解析课程大纲 =====');
+        
+        const outline = [];
+        
+        // 优先检测是否为 Markdown 格式（包含 # 标题）
+        const hasMarkdownHeaders = /^#{1,6}\s+/m.test(content);
+        
+        if (hasMarkdownHeaders) {
+            console.log('检测到 Markdown 格式，将以 # 符号确定层级');
+            return parseMarkdownOutline(content);
+        }
+        
+        // 检测是否包含章节信息（第一章、1.1等）
+        const hasChapterInfo = /第[一二三四五六七八九十百]+章|^\d+\.\d+/m.test(content);
+        
+        if (hasChapterInfo) {
+            console.log('检测到章节格式（第一章、1.1等）');
+            return parseChapterOutline(content);
+        }
+        
+        console.log('检测到纯文本格式');
+        return parsePlainTextOutline(content);
+    }
+    
+    // 解析章节格式的大纲（第一章、1.1等）
+    function parseChapterOutline(content) {
+        const lines = content.split('\n');
+        const outline = [];
+        let isFirstLine = true;
+        
+        lines.forEach((line, index) => {
+            line = line.trim();
+            if (!line) return;
+            
+            // 1. 第一行作为中心标题 (level 1)
+            if (isFirstLine) {
+                outline.push({
+                    level: 1,
+                    text: line,
+                    timestamp: null,
+                    hasTimestamp: false
+                });
+                isFirstLine = false;
+                console.log(`中心标题: ${line}`);
+                return;
+            }
+            
+            // 2. 检测时间戳 [HH:MM:SS.mmm] - 第三层级 (level 4)
+            const timestampMatch = line.match(/^\[(\d{2}:\d{2}:\d{2}\.\d{3})\]\s*(.+)$/);
+            if (timestampMatch) {
+                outline.push({
+                    level: 4,
+                    text: timestampMatch[2].trim(),
+                    timestamp: timestampMatch[1],
+                    hasTimestamp: true
+                });
+                console.log(`时间戳节点 (level 4): ${timestampMatch[1]} ${timestampMatch[2].substring(0, 30)}`);
+                return;
+            }
+            
+            // 3. 检测章节号（第一章、第二章等）- 第一层级 (level 2)
+            const chapterMatch = line.match(/^(第[一二三四五六七八九十百]+章)/);
+            if (chapterMatch) {
+                outline.push({
+                    level: 2,
+                    text: line,
+                    timestamp: null,
+                    hasTimestamp: false
+                });
+                console.log(`章节 (level 2): ${line}`);
+                return;
+            }
+            
+            // 3.5. 检测附录（附录：xxx）- 第一层级 (level 2)
+            const appendixMatch = line.match(/^附录[：:]/);
+            if (appendixMatch) {
+                outline.push({
+                    level: 2,
+                    text: line,
+                    timestamp: null,
+                    hasTimestamp: false
+                });
+                console.log(`附录 (level 2): ${line}`);
+                return;
+            }
+            
+            // 4. 检测小节号（1.1、1.2、2.1等）- 第二层级 (level 3)
+            const sectionMatch = line.match(/^\d+\.\d+/);
+            if (sectionMatch) {
+                outline.push({
+                    level: 3,
+                    text: line,
+                    timestamp: null,
+                    hasTimestamp: false
+                });
+                console.log(`小节 (level 3): ${line}`);
+                return;
+            }
+            
+            // 5. 其他内容作为普通文本（根据上下文判断层级）
+            // 如果前一个是时间戳，当前可能是章节或小节的开始
+            const prevItem = outline.length > 0 ? outline[outline.length - 1] : null;
+            
+            if (!prevItem) {
+                outline.push({
+                    level: 2,
+                    text: line,
+                    timestamp: null,
+                    hasTimestamp: false
+                });
+            } else if (prevItem.hasTimestamp) {
+                // 前一个是时间戳，当前可能是新的章节或小节
+                outline.push({
+                    level: 2,
+                    text: line,
+                    timestamp: null,
+                    hasTimestamp: false
+                });
+            } else {
+                // 继续前一个的层级或作为子项
+                outline.push({
+                    level: Math.min(prevItem.level + 1, 5),
+                    text: line,
+                    timestamp: null,
+                    hasTimestamp: false
+                });
+            }
+        });
+        
+        console.log('章节格式解析完成，节点数:', outline.length);
+        return outline;
+    }
+    
+    // 解析 Markdown 格式的大纲
+    function parseMarkdownOutline(content) {
+        const lines = content.split('\n');
+        const outline = [];
+        
+        lines.forEach(line => {
+            line = line.trim();
+            if (!line) return;
+            
+            // 匹配 Markdown 标题（# ## ### ####）
+            const headerMatch = line.match(/^(#{1,6})\s+(.+)$/);
+            if (headerMatch) {
+                const level = headerMatch[1].length; // # 的数量
+                const text = headerMatch[2].trim();
+                
+                // 提取时间戳（如果有）
+                const timeMatch = text.match(/\[(\d{2}:\d{2}:\d{2}\.\d{3})\]\s*(.+)/);
+                
+                if (timeMatch) {
+                    outline.push({
+                        level: level,
+                        text: timeMatch[2].trim(),
+                        timestamp: timeMatch[1],
+                        hasTimestamp: true
+                    });
+                } else {
+                    outline.push({
+                        level: level,
+                        text: text,
+                        timestamp: null,
+                        hasTimestamp: false
+                    });
+                }
+            }
+        });
+        
+        console.log('Markdown 解析完成，节点数:', outline.length);
+        return outline;
+    }
+    
+    // 解析纯文本格式的大纲
+    function parsePlainTextOutline(content) {
+        const lines = content.split('\n');
+        const outline = [];
+        let currentLevel = 0;
+        let levelStack = []; // 用于追踪层级
+        
+        lines.forEach((line, index) => {
+            line = line.trim();
+            if (!line) return;
+            
+            // 检测时间戳行 [HH:MM:SS.mmm]
+            const timestampMatch = line.match(/^\[(\d{2}:\d{2}:\d{2}\.\d{3})\]\s*(.+)$/);
+            
+            if (timestampMatch) {
+                // 时间戳行，作为子节点
+                outline.push({
+                    level: currentLevel + 1,
+                    text: timestampMatch[2].trim(),
+                    timestamp: timestampMatch[1],
+                    hasTimestamp: true
+                });
+            } else {
+                // 标题行，判断层级
+                // 检查下一行是否有时间戳，如果有则当前是标题
+                const nextLine = lines[index + 1];
+                const nextHasTimestamp = nextLine && /^\[(\d{2}:\d{2}:\d{2}\.\d{3})\]/.test(nextLine.trim());
+                
+                if (nextHasTimestamp) {
+                    // 这是一个标题行
+                    // 通过缩进或内容判断层级
+                    // 简单规则：顶层标题（无缩进），二级标题，三级标题
+                    const indent = line.search(/\S/); // 前导空格数
+                    
+                    if (indent === 0 && outline.length === 0) {
+                        currentLevel = 1; // 第一个顶层标题
+                    } else if (indent === 0) {
+                        // 判断是否是新的顶层部分
+                        const prevItem = outline[outline.length - 1];
+                        if (prevItem && prevItem.level === 1) {
+                            currentLevel = 1;
+                        } else {
+                            currentLevel = Math.max(1, currentLevel);
+                        }
+                    } else {
+                        // 根据上下文推断层级
+                        currentLevel = Math.floor(indent / 2) + 1;
+                        currentLevel = Math.min(currentLevel, 4); // 最大4级
+                    }
+                    
+                    outline.push({
+                        level: currentLevel,
+                        text: line,
+                        timestamp: null,
+                        hasTimestamp: false
+                    });
+                } else {
+                    // 可能是独立的标题（没有时间戳子项）
+                    // 根据前后关系判断
+                    const prevItem = outline.length > 0 ? outline[outline.length - 1] : null;
+                    
+                    if (!prevItem) {
+                        currentLevel = 1;
+                    } else if (prevItem.hasTimestamp) {
+                        // 前一个是时间戳项，当前应该是同级或上级标题
+                        currentLevel = prevItem.level - 1;
+                    } else {
+                        // 前一个是标题，当前可能是子标题
+                        currentLevel = prevItem.level + 1;
+                    }
+                    
+                    currentLevel = Math.max(1, Math.min(currentLevel, 4));
+                    
+                    outline.push({
+                        level: currentLevel,
+                        text: line,
+                        timestamp: null,
+                        hasTimestamp: false
+                    });
+                }
+            }
+        });
+        
+        console.log('纯文本解析完成，节点数:', outline.length);
+        return outline;
+    }
+    
     // 格式化知识导图内容
     function formatMindMapContent(content) {
         console.log('===== 格式化知识导图（课程大纲）=====');
@@ -1274,7 +1536,7 @@ document.addEventListener('DOMContentLoaded', () => {
         // 检查空数据
         if (!content || content.trim() === '') {
             console.log('课程大纲数据为空');
-            return '<div class="empty-message"><p>无课程大纲内容</p></div>';
+            return '<div class="empty-message"><p>暂未生成，请查看其他视频</p></div>';
         }
         
         // 检查失败数据
@@ -1285,9 +1547,155 @@ document.addEventListener('DOMContentLoaded', () => {
         
         console.log('原始知识导图内容（前500字符）:', content.substring(0, 500));
         
-        // 将内容按照节点标记拆分成独立的行
-        // 策略：识别 [中心主题]、[主要分支]、[次级分支] 作为节点边界
-        let processedContent = content;
+        // 解析课程大纲
+        const outline = parseCourseOutline(content);
+        
+        if (outline.length === 0) {
+            console.log('解析结果为空，使用原格式');
+            return '<div class="empty-message"><p>暂未生成，请查看其他视频</p></div>';
+        }
+        
+        // 生成层级HTML
+        return generateOutlineHTML(outline);
+    }
+    
+    // 生成层级HTML结构
+    function generateOutlineHTML(outline) {
+        console.log('===== 生成层级HTML =====');
+        
+        if (!outline || outline.length === 0) {
+            return '<div class="empty-message"><p>无课程大纲内容</p></div>';
+        }
+        
+        let html = '<div class="outline-tree-markdown">';
+        
+        // 第一个节点：中心节点（#）作为全文标题
+        const centerNode = outline.find(item => item.level === 1);
+        if (centerNode) {
+            html += `<div class="outline-center-title">${centerNode.text}</div>`;
+        }
+        
+        // 章节和小节计数器
+        let chapterNumber = 0;  // 第一层级（章节）计数器
+        let sectionCounters = {}; // 第二层级（小节）计数器，key为章节号
+        
+        // 处理其他层级节点
+        outline.forEach((item, index) => {
+            const level = item.level;
+            
+            console.log(`节点${index}: level=${level}, text=${item.text.substring(0, 30)}`);
+            
+            // 跳过已处理的中心节点（第一个level=1的节点）
+            if (level === 1 && item === centerNode) {
+                return;
+            }
+            
+            // 添加节点内容
+            if (item.hasTimestamp) {
+                // 有时间戳的节点 - 添加点击跳转功能
+                const seconds = timestampToSeconds(item.timestamp);
+                html += `<div class="outline-item outline-timestamp-item outline-indent-${level}" data-time="${seconds}">`;
+                html += `<span class="outline-time">${item.timestamp}</span>`;
+                html += `<span class="outline-text">${item.text}</span>`;
+                html += '</div>';
+            } else {
+                // 标题节点
+                // level 1 = # 中心节点（已单独处理）
+                // level 2 = ## 第一层级（章节：第一章、第二章...）
+                // level 3 = ### 第二层级（小节：1.1、1.2、2.1、2.2...）
+                // level 4+ = 更深层级（依次缩进）
+                
+                if (level === 2) {
+                    // 第一层级：检测是否已有章节号或者是附录
+                    const existingChapterMatch = item.text.match(/^(第[一二三四五六七八九十百]+章)\s*(.*)$/);
+                    const isAppendix = item.text.match(/^附录[：:]/);
+                    
+                    let chapterLabel, chapterText;
+                    
+                    if (isAppendix) {
+                        // 附录：不添加章节号，直接显示原文
+                        chapterLabel = '';
+                        chapterText = item.text;
+                        console.log(`附录内容: ${chapterText}`);
+                    } else if (existingChapterMatch) {
+                        // 内容中已有章节号，提取出来显示
+                        chapterLabel = existingChapterMatch[1];
+                        chapterText = existingChapterMatch[2] || '';
+                        console.log(`提取原有章节号: ${chapterLabel}`);
+                        chapterNumber++;
+                        sectionCounters[chapterNumber] = 0;
+                    } else {
+                        // 没有章节号，自动生成
+                        chapterNumber++;
+                        chapterLabel = `第${numberToChinese(chapterNumber)}章`;
+                        chapterText = item.text;
+                        sectionCounters[chapterNumber] = 0;
+                        console.log(`自动生成章节号: ${chapterLabel} - ${chapterText}`);
+                    }
+                    
+                    html += `<div class="outline-item outline-first-level">`;
+                    if (chapterLabel) {
+                        html += `<span class="outline-chapter-number">${chapterLabel}</span>`;
+                    }
+                    html += `<span class="outline-chapter-text">${chapterText}</span>`;
+                    html += `</div>`;
+                } else if (level === 3) {
+                    // 第二层级：检测是否已有小节号
+                    const existingSectionMatch = item.text.match(/^(\d+\.\d+)\s*(.*)$/);
+                    
+                    let sectionLabel, sectionText;
+                    if (existingSectionMatch) {
+                        // 内容中已有小节号，提取并使用
+                        sectionLabel = existingSectionMatch[1];
+                        sectionText = existingSectionMatch[2] || '';
+                        console.log(`提取原有小节号: ${sectionLabel}`);
+                    } else {
+                        // 没有小节号，自动生成
+                        if (!sectionCounters[chapterNumber]) {
+                            sectionCounters[chapterNumber] = 0;
+                        }
+                        sectionCounters[chapterNumber]++;
+                        sectionLabel = `${chapterNumber}.${sectionCounters[chapterNumber]}`;
+                        sectionText = item.text;
+                        console.log(`自动生成小节号: ${sectionLabel} - ${sectionText}`);
+                    }
+                    
+                    html += `<div class="outline-item outline-second-level outline-indent-${level}">`;
+                    html += `<span class="outline-section-number">${sectionLabel}</span>`;
+                    html += `<span class="outline-section-text">${sectionText}</span>`;
+                    html += `</div>`;
+                } else if (level >= 4) {
+                    // 更深层级：依次缩进
+                    html += `<div class="outline-item outline-deeper-level outline-indent-${level}">${item.text}</div>`;
+                }
+            }
+        });
+        
+        html += '</div>';
+        
+        console.log('HTML生成完成');
+        return html;
+    }
+    
+    // 数字转中文
+    function numberToChinese(num) {
+        const chineseNumbers = ['零', '一', '二', '三', '四', '五', '六', '七', '八', '九', '十'];
+        
+        if (num <= 10) {
+            return chineseNumbers[num];
+        } else if (num < 20) {
+            return '十' + chineseNumbers[num - 10];
+        } else if (num < 100) {
+            const tens = Math.floor(num / 10);
+            const ones = num % 10;
+            return chineseNumbers[tens] + '十' + (ones > 0 ? chineseNumbers[ones] : '');
+        } else {
+            return num.toString(); // 超过100就用阿拉伯数字
+        }
+    }
+    
+    // 将原来的树状结构解析函数作为备用
+    function parseOldMindMapTree(content) {
         
         // 在每个节点标记前插入换行符（除了第一个）
         processedContent = processedContent.replace(/([^\n])\s*(\[中心主题\])/g, '$1\n$2');
@@ -1549,6 +1957,47 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
     
+    // 设置课程大纲时间戳点击事件（视频跳转）
+    function setupOutlineTimestampClick() {
+        // 支持旧版和新版选择器
+        const timestampNodes = document.querySelectorAll('.outline-timestamp[data-time], .outline-timestamp-item[data-time]');
+        
+        console.log('设置课程大纲时间戳点击事件，找到', timestampNodes.length, '个时间点');
+        
+        timestampNodes.forEach((node, index) => {
+            const seconds = parseInt(node.dataset.time);
+            console.log(`大纲时间点${index + 1}: ${seconds}秒`);
+            
+            node.addEventListener('click', function(e) {
+                e.stopPropagation();
+                
+                if (!videoPlayer || !videoPlayer.src) {
+                    console.warn('视频播放器未加载或没有视频源');
+                    alert('视频未加载，无法跳转');
+                    return;
+                }
+                
+                console.log(`点击大纲时间戳，跳转到: ${seconds}秒`);
+                
+                // 跳转视频到指定时间
+                videoPlayer.currentTime = seconds;
+                
+                // 自动播放视频
+                videoPlayer.play().catch(err => {
+                    console.warn('自动播放失败（可能需要用户交互）:', err);
+                });
+                
+                // 视觉反馈：高亮当前点击的时间戳
+                timestampNodes.forEach(tn => tn.classList.remove('outline-active'));
+                this.classList.add('outline-active');
+                
+                // 提示用户
+                const timeDisplay = this.querySelector('.outline-time').textContent;
+                console.log(`已跳转到: ${timeDisplay}`);
+            });
+        });
+    }
+    
     function handleAiTabClick(e) {
         if (e.target.classList.contains('tab-main')) {
             document.querySelectorAll('.tab-main').forEach(t => t.classList.remove('active'));
@@ -1567,9 +2016,9 @@ document.addEventListener('DOMContentLoaded', () => {
             } else if (themeName === '课程大纲') {
                 console.log('应用课程大纲格式化（知识导图）');
                 const html = formatMindMapContent(content);
-                aiContentDisplay.innerHTML = '<div class="mindmap-tree"><ul>' + html + '</ul></div>';
-                // 绑定折叠/展开事件
-                setTimeout(() => setupMindMapToggle(), 0);
+                aiContentDisplay.innerHTML = html;
+                // 绑定时间戳点击事件（如果有）
+                setTimeout(() => setupOutlineTimestampClick(), 0);
             } else if (themeName === '内容要点') {
                 console.log('应用内容要点格式化（时间轴）');
                 aiContentDisplay.innerHTML = formatOutlineContent(content);

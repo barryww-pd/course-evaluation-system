@@ -232,6 +232,316 @@ body {
     line-height: 1.6;
 }
 
+/* 课程大纲 Markdown 格式样式 */
+.outline-tree-markdown {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    line-height: 1.8;
+    padding: 20px;
+}
+
+/* 中心节点：全文标题 (# 标题) */
+.outline-center-title {
+    font-size: 28px;
+    font-weight: bold;
+    color: #1a1a1a;
+    margin-bottom: 30px;
+    padding-bottom: 15px;
+    border-bottom: 3px solid #667eea;
+    text-align: center;
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+}
+
+/* 通用项样式 */
+.outline-item {
+    margin: 12px 0;
+    padding: 10px 15px;
+    border-radius: 6px;
+    transition: all 0.3s ease;
+}
+
+/* 第一层级：次级标题 (## 标题) - 不缩进 */
+.outline-first-level {
+    font-size: 20px;
+    font-weight: bold;
+    color: #2c3e50;
+    background: linear-gradient(90deg, #f8f9fa 0%, #ffffff 100%);
+    border-left: 5px solid #667eea;
+    padding: 15px 20px;
+    margin: 20px 0 15px 0;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+/* 章节编号样式 */
+.outline-chapter-number {
+    display: inline-block;
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: white;
+    padding: 6px 16px;
+    border-radius: 20px;
+    font-size: 16px;
+    font-weight: bold;
+    flex-shrink: 0;
+    box-shadow: 0 2px 4px rgba(102, 126, 234, 0.3);
+}
+
+.outline-chapter-text {
+    flex: 1;
+}
+
+/* 第二层级：次次级标题 (### 标题) - 有缩进 */
+.outline-second-level {
+    font-size: 17px;
+    font-weight: 600;
+    color: #34495e;
+    background-color: #f0f4f8;
+    border-left: 4px solid #3498db;
+    padding: 12px 18px;
+    margin: 15px 0 10px 0;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+/* 小节编号样式 */
+.outline-section-number {
+    display: inline-block;
+    background-color: #3498db;
+    color: white;
+    padding: 4px 12px;
+    border-radius: 15px;
+    font-size: 14px;
+    font-weight: bold;
+    flex-shrink: 0;
+    min-width: 50px;
+    text-align: center;
+}
+
+.outline-section-text {
+    flex: 1;
+}
+
+/* 更深层级：继续缩进 (#### 及以上) */
+.outline-deeper-level {
+    font-size: 15px;
+    font-weight: 500;
+    color: #546e7a;
+    background-color: #fafbfc;
+    border-left: 3px solid #90a4ae;
+    padding: 10px 15px;
+    margin: 10px 0;
+}
+
+/* 缩进控制 - 使用 !important 确保优先级 */
+.outline-indent-1 {
+    margin-left: 0 !important;
+}
+
+.outline-indent-2 {
+    margin-left: 0 !important; /* 第一层级不缩进 */
+}
+
+.outline-indent-3 {
+    margin-left: 30px !important; /* 第二层级缩进 */
+}
+
+.outline-indent-4 {
+    margin-left: 60px !important; /* 第三层级缩进更多 */
+}
+
+.outline-indent-5 {
+    margin-left: 90px !important;
+}
+
+.outline-indent-6 {
+    margin-left: 120px !important;
+}
+
+/* 时间戳节点样式 */
+.outline-timestamp-item {
+    background-color: #fff;
+    border-left: 3px solid #4caf50;
+    padding: 10px 15px;
+    cursor: pointer;
+    display: flex;
+    align-items: baseline;
+    gap: 12px;
+    transition: all 0.2s ease;
+    margin-top: 8px;
+    margin-bottom: 8px;
+    /* margin-left 由 .outline-indent-* 类控制，不在这里设置 */
+    border-radius: 4px;
+}
+
+.outline-timestamp-item:hover {
+    background-color: #f1f8e9;
+    /* transform: translateX(5px); 移除这个，避免破坏缩进布局 */
+    box-shadow: 0 2px 6px rgba(76, 175, 80, 0.3);
+}
+
+.outline-timestamp-item.outline-active {
+    background-color: #c8e6c9;
+    border-left-color: #2e7d32;
+    box-shadow: 0 2px 8px rgba(46, 125, 50, 0.4);
+}
+
+.outline-timestamp-item.outline-active .outline-time {
+    color: #2e7d32;
+    font-weight: bold;
+}
+
+.outline-time {
+    font-family: monospace;
+    font-size: 12px;
+    color: #4caf50;
+    font-weight: bold;
+    min-width: 80px;
+    flex-shrink: 0;
+}
+
+.outline-text {
+    color: #333;
+    font-size: 14px;
+    line-height: 1.6;
+}
+
+/* 旧版课程大纲树状结构样式（保留向后兼容） */
+.outline-tree {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    line-height: 1.8;
+    padding: 20px 10px;
+}
+
+.outline-tree ul {
+    list-style: none;
+    padding-left: 0;
+    margin: 0;
+}
+
+.outline-tree li {
+    position: relative;
+    padding-left: 25px;
+    margin: 8px 0;
+}
+
+/* 连接线 */
+.outline-tree li::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: 12px;
+    width: 15px;
+    height: 1px;
+    background-color: #999;
+}
+
+.outline-tree li::after {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: 0;
+    bottom: 50%;
+    width: 1px;
+    background-color: #999;
+}
+
+.outline-tree li:last-child::after {
+    display: none;
+}
+
+.outline-tree > ul > li::before,
+.outline-tree > ul > li::after {
+    display: none;
+}
+
+/* 节点样式 */
+.outline-node {
+    display: inline-block;
+    padding: 6px 12px;
+    border-radius: 5px;
+    margin: 2px 0;
+    transition: all 0.3s ease;
+}
+
+/* 一级标题 */
+.outline-level-1 {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: white;
+    font-weight: bold;
+    font-size: 16px;
+    padding: 10px 20px;
+    border-radius: 8px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.15);
+}
+
+/* 二级标题 */
+.outline-level-2 {
+    background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+    color: white;
+    font-weight: bold;
+    font-size: 15px;
+    padding: 8px 16px;
+    border-radius: 6px;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.1);
+}
+
+/* 三级标题 */
+.outline-level-3 {
+    background-color: #e3f2fd;
+    color: #1976d2;
+    font-weight: 600;
+    font-size: 14px;
+    border-left: 3px solid #2196f3;
+}
+
+/* 四级标题 */
+.outline-level-4 {
+    background-color: #f5f5f5;
+    color: #666;
+    font-size: 14px;
+    border-left: 2px solid #ccc;
+}
+
+/* 时间戳节点 */
+.outline-timestamp {
+    background-color: #fff;
+    border-left: 3px solid #4caf50;
+    padding: 8px 12px;
+    cursor: pointer;
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+    transition: all 0.2s ease;
+}
+
+.outline-timestamp:hover {
+    background-color: #f1f8e9;
+    transform: translateX(5px);
+    box-shadow: 0 2px 6px rgba(76, 175, 80, 0.3);
+}
+
+.outline-timestamp.outline-active {
+    background-color: #c8e6c9;
+    border-left-color: #2e7d32;
+    box-shadow: 0 2px 8px rgba(46, 125, 50, 0.4);
+}
+
+.outline-timestamp.outline-active .outline-time {
+    color: #2e7d32;
+    font-weight: bold;
+}
+
+/* 嵌套的子列表 */
+.outline-tree ul ul {
+    padding-left: 25px;
+    margin-top: 5px;
+}
+
 .mindmap-tree ul {
     list-style: none;
     padding-left: 0;
